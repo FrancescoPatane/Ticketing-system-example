@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Tickets{% endblock %}
+{% block nav %}{{ agent.display_name or agent.email }} · <a href="/logout">Sign out</a>{% endblock %}
+{% block content %}
+<h1>Tickets</h1>
+{% if tickets %}
+<table>
+  <thead><tr><th>#</th><th>Subject</th><th>Requester</th><th>Intake channel</th><th>Created (UTC)</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}
+    <tr>
+      <td><a href="/agent/tickets/{{ t.id }}">{{ t.id }}</a></td>
+      <td><a href="/agent/tickets/{{ t.id }}">{{ t.subject or '(no subject)' }}</a></td>
+      <td>{{ t.requester_email }}</td>
+      <td>{{ t.intake_channel }}</td>
+      <td class="muted">{{ t.created_at }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No tickets yet.</p>
+{% endif %}
+{% endblock %}

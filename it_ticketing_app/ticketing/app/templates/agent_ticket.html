@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ t.id }}{% endblock %}
+{% block nav %}<a href="/agent/tickets">All tickets</a> · {{ agent.display_name or agent.email }} · <a href="/logout">Sign out</a>{% endblock %}
+{% block content %}
+<h1>#{{ t.id }} — {{ t.subject or '(no subject)' }}</h1>
+<table>
+  <tr><th>Requester</th><td>{{ t.requester_email }}</td></tr>
+  <tr><th>Intake channel</th><td>{{ t.intake_channel }}</td></tr>
+  <tr><th>Created (UTC)</th><td>{{ t.created_at }}</td></tr>
+</table>
+<h3>Description</h3>
+<pre>{{ t.description or '(empty)' }}</pre>
+{% endblock %}

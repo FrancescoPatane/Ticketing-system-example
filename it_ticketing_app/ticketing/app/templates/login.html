@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Agent sign-in{% endblock %}
+{% block content %}
+<h1>Agent sign-in</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if providers %}
+  {% for p in providers %}
+    <a class="btn" href="/login/{{ p }}">Sign in with {{ 'Google' if p == 'google' else 'Microsoft' }}</a>
+  {% endfor %}
+{% else %}
+  <p class="error">No identity provider is configured. Set Google and/or Microsoft OIDC credentials.</p>
+{% endif %}
+{% endblock %}

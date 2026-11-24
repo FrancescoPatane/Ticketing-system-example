@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}IT Service Desk{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; color: #1f2933; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d9e2ec; margin-bottom: 1.5rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input, textarea { width: 100%; padding: .5rem; font: inherit; border: 1px solid #9fb3c8; border-radius: 4px; box-sizing: border-box; }
+    textarea { min-height: 8rem; }
+    button, .btn { margin-top: 1rem; padding: .55rem 1.1rem; background: #0b69a3; color: #fff; border: 0; border-radius: 4px; text-decoration: none; display: inline-block; font: inherit; cursor: pointer; }
+    .error { background: #ffe3e3; border: 1px solid #e12d39; padding: .6rem; border-radius: 4px; }
+    .ok { background: #e3f9e5; border: 1px solid #3f9142; padding: .6rem; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #d9e2ec; vertical-align: top; }
+    .muted { color: #627d98; font-size: .9rem; }
+    pre { white-space: pre-wrap; background: #f0f4f8; padding: .8rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>IT Service Desk</h2>
+    <nav>{% block nav %}<a href="/">New ticket</a> · <a href="/login">Agent sign-in</a>{% endblock %}</nav>
+  </header>
+  {% block content %}{% endblock %}
+</body>
+</html>
