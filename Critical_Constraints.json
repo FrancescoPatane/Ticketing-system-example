@@ -1,0 +1,326 @@
+[
+  {
+    "Name": "TENANT-001 — Single organization",
+    "Why": "Keeps the product boundary explicit and avoids cross-organization behavior that this revision does not define.",
+    "Description": "The system serves exactly one Organization and does not implement multi-tenant features.",
+    "File and line number": "SPEC.md: 76-78; schema/sqlite.sql: 4-8"
+  },
+  {
+    "Name": "INV-001 — Ticket organization context",
+    "Why": "Prevents a ticket from being attributed to multiple or unknown organizations.",
+    "Description": "Every Ticket has exactly one Organization context.",
+    "File and line number": "SPEC.md: 70-72; schema/sqlite.sql: 39-47"
+  },
+  {
+    "Name": "INV-002 — Exactly one intake channel",
+    "Why": "Maintains unambiguous provenance for every ticket.",
+    "Description": "Each Ticket records exactly one originating channel: Web Portal, API, or Email.",
+    "File and line number": "SPEC.md: 70-72; schema/sqlite.sql: 39-47"
+  },
+  {
+    "Name": "Organization identifier is fixed to 1",
+    "Why": "Enforces the single-organization model in the database itself.",
+    "Description": "The organization primary key is constrained to the sole permitted value, 1.",
+    "File and line number": "schema/sqlite.sql: 4-8; schema/postgres.sql: 11-15"
+  },
+  {
+    "Name": "Organization row initialized once",
+    "Why": "Ensures a valid organization context exists before normal application use.",
+    "Description": "Database initialization inserts organization id 1 if it is not already present.",
+    "File and line number": "app/db.py: 15-21"
+  },
+  {
+    "Name": "Ticket organization is required",
+    "Why": "Prevents tickets from being persisted without a valid organization context.",
+    "Description": "ticket.organization_id is NOT NULL, defaults to 1, and references organization.id.",
+    "File and line number": "schema/sqlite.sql: 39-47; schema/postgres.sql: 74-82"
+  },
+  {
+    "Name": "Requester organization is required",
+    "Why": "Keeps requester records inside the single-organization data model.",
+    "Description": "requester.organization_id is NOT NULL, defaults to 1, and references organization.id.",
+    "File and line number": "schema/sqlite.sql: 20-25; schema/postgres.sql: 39-44"
+  },
+  {
+    "Name": "Agent organization is required",
+    "Why": "Keeps Agent records inside the same organization context as the system.",
+    "Description": "agent.organization_id is NOT NULL, defaults to 1, and references organization.id.",
+    "File and line number": "schema/sqlite.sql: 27-37; schema/postgres.sql: 55-65"
+  },
+  {
+    "Name": "Supported intake channels are enumerated",
+    "Why": "Prevents unsupported or misspelled channel values from appearing as ticket provenance.",
+    "Description": "The defined channel codes are WEB_PORTAL, API, and EMAIL.",
+    "File and line number": "schema/sqlite.sql: 10-18; app/intake.py: 12-15"
+  },
+  {
+    "Name": "Ticket intake channel is mandatory and valid",
+    "Why": "Enforces the single-channel invariant and prevents invalid references.",
+    "Description": "ticket.intake_channel is NOT NULL and references intake_channel.code.",
+    "File and line number": "schema/sqlite.sql: 39-47; schema/postgres.sql: 74-82"
+  },
+  {
+    "Name": "Requester email is mandatory and case-insensitively unique",
+    "Why": "Prevents duplicate requester identities that differ only by letter case.",
+    "Description": "Requester email cannot be null and has a case-insensitive uniqueness constraint.",
+    "File and line number": "schema/sqlite.sql: 20-25; schema/postgres.sql: 46-47"
+  },
+  {
+    "Name": "Requester email submission validation",
+    "Why": "Prevents ticket creation without a minimally plausible requester identity.",
+    "Description": "The shared intake service rejects an empty address or one missing a valid-looking @ separator.",
+    "File and line number": "app/intake.py: 28-39"
+  },
+  {
+    "Name": "One originating requester per ticket",
+    "Why": "Preserves ticket attribution and prevents tickets without an associated requester.",
+    "Description": "ticket.requester_id is NOT NULL and references requester.id.",
+    "File and line number": "schema/sqlite.sql: 39-47; SPEC.md: 61-67"
+  },
+  {
+    "Name": "INTAKE-001 — Web Portal ticket creation",
+    "Why": "Provides the required requester-facing ticket intake path.",
+    "Description": "A requester can submit a ticket through the Web Portal endpoint.",
+    "File and line number": "SPEC.md: 86-89; app/main.py: 90-107"
+  },
+  {
+    "Name": "Web Portal rejects invalid requester and does not persist ticket",
+    "Why": "Avoids incomplete ticket records when the required requester identity is missing.",
+    "Description": "Invalid submissions return HTTP 422; the acceptance test verifies no ticket row is created.",
+    "File and line number": "app/main.py: 97-107; tests/test_spec.py: 105-107"
+  },
+  {
+    "Name": "INTAKE-002 — API ticket creation",
+    "Why": "Supports required programmatic ticket creation for external systems.",
+    "Description": "POST /api/tickets creates a ticket through the shared intake service and records API as its channel.",
+    "File and line number": "SPEC.md: 88-90; app/main.py: 109-120"
+  },
+  {
+    "Name": "API and Web Portal ticket equivalence",
+    "Why": "Ensures the API does not produce a different ticket model from the Web Portal.",
+    "Description": "For equivalent input, both channels use the same creation logic and ticket data, differing in intake_channel only.",
+    "File and line number": "SPEC.md: 88-91; app/intake.py: 48-57; tests/test_spec.py: 110-120"
+  },
+  {
+    "Name": "API requests require configured key",
+    "Why": "Prevents unauthenticated callers from creating tickets through the prototype API.",
+    "Description": "The X-API-Key header must match the configured API key or the endpoint returns HTTP 401.",
+    "File and line number": "app/main.py: 110-120; tests/test_spec.py: 123-124"
+  },
+  {
+    "Name": "Empty API key fails closed",
+    "Why": "Avoids accidentally enabling API access when the shared key is not configured.",
+    "Description": "An empty configured key is treated as invalid, making API creation unavailable until configured.",
+    "File and line number": "app/main.py: 32-33, 113-114; app/config.py: 33-34"
+  },
+  {
+    "Name": "Shared secrets compared with constant-time helper",
+    "Why": "Reduces timing leakage when comparing API and inbound-email credentials.",
+    "Description": "The helper requires a non-empty expected secret and uses hmac.compare_digest for comparison.",
+    "File and line number": "app/main.py: 32-33"
+  },
+  {
+    "Name": "Inbound email endpoint requires token",
+    "Why": "Restricts raw email ingestion to callers that possess the configured relay token.",
+    "Description": "X-Inbound-Token must match the configured inbound email token or the endpoint returns HTTP 401.",
+    "File and line number": "app/main.py: 123-130; app/config.py: 36-38"
+  },
+  {
+    "Name": "INTAKE-003 — Email-to-ticket creation",
+    "Why": "Implements the required email intake channel.",
+    "Description": "A successfully parsed inbound message creates a Ticket with intake_channel EMAIL.",
+    "File and line number": "SPEC.md: 88-91; app/email_intake.py: 31-57"
+  },
+  {
+    "Name": "Email From address identifies the requester",
+    "Why": "Preserves the specified authoritative sender identity for email-created tickets.",
+    "Description": "The parsed From address is used as requester_email when creating the ticket.",
+    "File and line number": "SPEC.md: 90-90, 107-109; app/email_intake.py: 38-49"
+  },
+  {
+    "Name": "Malformed or missing email sender rejected",
+    "Why": "Prevents unparseable email from creating tickets with unusable requester identities.",
+    "Description": "Email parse errors or a missing/invalid From address cause rejection; the HTTP handler returns 422.",
+    "File and line number": "app/email_intake.py: 31-40, 55-56; app/main.py: 130-132"
+  },
+  {
+    "Name": "Email ticket and provenance are atomic",
+    "Why": "Prevents an email ticket from existing without its corresponding provenance record, or vice versa.",
+    "Description": "Ticket creation and insertion into inbound_email run within the same connection transaction.",
+    "File and line number": "app/email_intake.py: 47-54"
+  },
+  {
+    "Name": "Email-specific data kept outside Ticket table",
+    "Why": "Keeps the ticket model channel-neutral for Agent handling.",
+    "Description": "Email headers and sender provenance are stored in inbound_email rather than as email-only ticket columns.",
+    "File and line number": "schema/sqlite.sql: 52-61; schema/postgres.sql: 87-104"
+  },
+  {
+    "Name": "Email Message-ID is not a deduplication key",
+    "Why": "Makes the current duplicate-delivery behavior explicit rather than implying duplicate prevention.",
+    "Description": "Message-ID is indexed but not unique; duplicate email delivery is an unresolved product issue.",
+    "File and line number": "schema/postgres.sql: 87-104; it_ticketing_app/ticketing/README.md: 47-48"
+  },
+  {
+    "Name": "Email replies currently create new tickets",
+    "Why": "Documents prototype behavior for an unresolved email-threading decision.",
+    "Description": "Each inbound message creates a new ticket, while threading headers are retained for possible future handling.",
+    "File and line number": "app/email_intake.py: 4-7, 47-54; it_ticketing_app/ticketing/README.md: 47"
+  },
+  {
+    "Name": "INTAKE-004 — Channel-neutral Agent handling",
+    "Why": "Prevents tickets from being handled differently solely because of their intake source.",
+    "Description": "Agent list and detail views use shared ticket selection and templates across channels.",
+    "File and line number": "SPEC.md: 90-92; app/main.py: 180-197; it_ticketing_app/ticketing/README.md: 37-38"
+  },
+  {
+    "Name": "No unsupported intake channel required",
+    "Why": "Keeps implementation scope aligned with the specification and avoids accidental product commitments.",
+    "Description": "Only Web Portal, API, and Email are in scope; other channels are not required in this revision.",
+    "File and line number": "SPEC.md: 39-47, 92-94, 118-122; README.md: 227-244"
+  },
+  {
+    "Name": "AUTH-001 — Agent SSO only",
+    "Why": "Ensures Agent identity is delegated to the supported identity providers rather than local passwords.",
+    "Description": "Agent authentication uses Google or Microsoft OAuth 2.0 / OIDC before Agent-facing access.",
+    "File and line number": "SPEC.md: 80-83; app/oidc.py: 1, 11"
+  },
+  {
+    "Name": "AUTH-002 — Unauthenticated Agent access denied",
+    "Why": "Protects sensitive ticket data and Agent operations from unauthenticated callers.",
+    "Description": "Any caller without completed Agent SSO must be denied Agent-facing access.",
+    "File and line number": "SPEC.md: 82-84; app/main.py: 77-88"
+  },
+  {
+    "Name": "All Agent routes use authentication dependency",
+    "Why": "Centralizes enforcement and reduces the chance of an Agent endpoint omitting its access check.",
+    "Description": "The ticket list and detail routes depend on require_agent, which resolves the session to a database Agent.",
+    "File and line number": "app/main.py: 78-84, 186-197"
+  },
+  {
+    "Name": "Missing Agent session redirects to login",
+    "Why": "Provides consistent denial without disclosing protected Agent content.",
+    "Description": "Missing or invalid Agent records clear stale session identity and redirect to /login with status 303.",
+    "File and line number": "app/main.py: 78-88; tests/test_spec.py: 48-52"
+  },
+  {
+    "Name": "Session signing secret is mandatory",
+    "Why": "Prevents the application from issuing Agent session cookies without configured signing material.",
+    "Description": "Application creation raises RuntimeError when SECRET_KEY is empty.",
+    "File and line number": "app/main.py: 60-68; app/config.py: 11-16"
+  },
+  {
+    "Name": "Agent session has bounded lifetime",
+    "Why": "Limits how long a session remains usable without a new authentication flow.",
+    "Description": "SessionMiddleware uses SESSION_MAX_AGE, configured in seconds and defaulted to 28800.",
+    "File and line number": "app/main.py: 66-68; app/config.py: 17-18"
+  },
+  {
+    "Name": "Session cookie SameSite and HTTPS policy",
+    "Why": "Adds browser cookie protections and supports secure transport configuration.",
+    "Description": "Session cookies use SameSite=lax and can be marked HTTPS-only through HTTPS_ONLY_COOKIES.",
+    "File and line number": "app/main.py: 66-68; app/config.py: 18"
+  },
+  {
+    "Name": "OIDC state is checked against login session",
+    "Why": "Rejects unsolicited or mismatched authorization callbacks and mitigates login CSRF.",
+    "Description": "A random state is stored in the session and compared with the callback state before token exchange.",
+    "File and line number": "app/main.py: 143-163"
+  },
+  {
+    "Name": "OIDC nonce is checked against ID token",
+    "Why": "Binds the identity token to the login request and mitigates token replay.",
+    "Description": "A random nonce is included in the authorization request and must match the verified token claim.",
+    "File and line number": "app/oidc.py: 55-68, 71-96"
+  },
+  {
+    "Name": "OIDC ID token signature, audience, and required claims validated",
+    "Why": "Prevents forged or incorrectly addressed tokens from establishing an Agent identity.",
+    "Description": "The ID token is checked with a JWKS signing key, RS256, the client audience, and required exp, iat, iss, sub, and aud claims.",
+    "File and line number": "app/oidc.py: 83-89"
+  },
+  {
+    "Name": "OIDC issuer validated against discovery metadata",
+    "Why": "Prevents tokens from an issuer that does not match the selected provider metadata from being accepted.",
+    "Description": "The token issuer is compared to discovery issuer metadata, with Microsoft tenant placeholder substitution.",
+    "File and line number": "app/oidc.py: 91-96"
+  },
+  {
+    "Name": "Failed SSO does not grant access",
+    "Why": "Ensures provider errors, invalid callback parameters, and rejected identities do not leave Agent access enabled.",
+    "Description": "Callback failures clear Agent session identity and return a denial response.",
+    "File and line number": "app/main.py: 151-173; tests/test_spec.py: 63-84"
+  },
+  {
+    "Name": "Google identity must have verified email and allowed domain",
+    "Why": "Restricts prototype Agent provisioning to verified email identities on configured domains.",
+    "Description": "Google sign-in requires a verified email, an @ separator, and a domain listed in AGENT_EMAIL_DOMAINS.",
+    "File and line number": "app/oidc.py: 98-100; app/main.py: 36-45"
+  },
+  {
+    "Name": "Optional Google hosted-domain check",
+    "Why": "Allows an additional configured Google Workspace domain restriction.",
+    "Description": "When GOOGLE_HOSTED_DOMAIN is set, the Google hd claim must match it.",
+    "File and line number": "app/config.py: 20-23; app/main.py: 46-47"
+  },
+  {
+    "Name": "Provider-specific stable Agent identity",
+    "Why": "Avoids identifying an Agent solely by mutable email and distinguishes identical subjects from different providers.",
+    "Description": "Agent records are uniquely identified by the pair (idp, idp_subject).",
+    "File and line number": "schema/sqlite.sql: 27-37; schema/postgres.sql: 55-65; app/main.py: 49-57"
+  },
+  {
+    "Name": "Agent identity refreshed from IdP on login",
+    "Why": "Keeps the stored Agent email and display name aligned with the identity provider's current attributes.",
+    "Description": "A conflict on (idp, idp_subject) updates email, display_name, and last_login_at.",
+    "File and line number": "app/main.py: 48-56; schema/postgres.sql: 50-64"
+  },
+  {
+    "Name": "Microsoft issuer metadata uses configured tenant setting",
+    "Why": "Makes the Microsoft authentication authority depend on the configured tenant scope.",
+    "Description": "Microsoft discovery URL incorporates MS_TENANT_ID; issuer validation uses the tenant claim for metadata placeholders.",
+    "File and line number": "app/config.py: 24-26; app/oidc.py: 33-35, 91-103"
+  },
+  {
+    "Name": "SQLite foreign-key enforcement enabled",
+    "Why": "Ensures declared references prevent orphaned relational records at runtime.",
+    "Description": "Foreign-key enforcement is enabled in the schema and for each SQLite connection.",
+    "File and line number": "schema/sqlite.sql: 1-2; app/db.py: 8-12"
+  },
+  {
+    "Name": "Inbound email provenance is one-to-one with Ticket",
+    "Why": "Prevents multiple email provenance rows from attaching to one ticket and rejects provenance for nonexistent tickets.",
+    "Description": "inbound_email.ticket_id is both the primary key and a foreign key to ticket.id.",
+    "File and line number": "schema/sqlite.sql: 52-59; schema/postgres.sql: 95-102"
+  },
+  {
+    "Name": "Raw MIME is not persisted",
+    "Why": "Limits retention of potentially sensitive message content while the retention policy remains undecided.",
+    "Description": "The application stores selected parsed email fields and provenance but not the raw MIME message.",
+    "File and line number": "it_ticketing_app/ticketing/README.md: 47-52; schema/postgres.sql: 87-102"
+  },
+  {
+    "Name": "Ticket subject and description remain provisional",
+    "Why": "Avoids treating undecided ticket fields as normative requirements.",
+    "Description": "subject and description are optional; the shared intake service normalizes blank values to NULL.",
+    "File and line number": "app/intake.py: 22-39; schema/sqlite.sql: 44-46; SPEC.md: 54, 67"
+  },
+  {
+    "Name": "Ticket lifecycle fields are not invented",
+    "Why": "Prevents unsupported assumptions about workflow, status, assignment, priority, or SLA behavior.",
+    "Description": "The current minimal schema does not define ticket status, assignee, priority, or SLA fields.",
+    "File and line number": "SPEC.md: 54, 67, 92, 141-149; schema/sqlite.sql: 39-47; it_ticketing_app/ticketing/README.md: 45-47"
+  },
+  {
+    "Name": "Agent ticket detail returns not found for missing ID",
+    "Why": "Avoids rendering a nonexistent ticket as valid and provides clear resource semantics.",
+    "Description": "The detail route returns HTTP 404 when its ticket query finds no row.",
+    "File and line number": "app/main.py: 191-197"
+  },
+  {
+    "Name": "Agent ticket list has deterministic descending order",
+    "Why": "Provides a consistent newest-first view and stable tie-breaking for tickets with equal timestamps.",
+    "Description": "The list sorts by created_at descending, then id descending.",
+    "File and line number": "app/main.py: 181-189"
+  }
+]
