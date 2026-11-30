@@ -1,0 +1,188 @@
+[
+  {
+    "Name": "Microsoft tenant restriction actually enforced",
+    "Why": "Without a tenant check, accounts from an unintended Microsoft tenant could be provisioned as Agents, violating organization authorization.",
+    "Description": "After OIDC verification, require claims tid to match the configured MS_TENANT_ID for Microsoft identities.",
+    "File and line number": "Suggested implementation: app/main.py around resolve_agent(); app/oidc.py: 91-103; SPEC.md: 148"
+  },
+  {
+    "Name": "Microsoft email_verified or active-account check",
+    "Why": "Microsoft may not provide email_verified, and the IdP authoritative account-active status must not be assumed.",
+    "Description": "Verify the Microsoft identity email and account status through the appropriate supported claims or validation mechanism before provisioning.",
+    "File and line number": "Suggested implementation: app/oidc.py: 101-103; app/main.py: 36-57; SPEC.md: 100-103"
+  },
+  {
+    "Name": "Requester authentication decision implemented",
+    "Why": "The open portal currently accepts an arbitrary requester email and cannot prove that the submitter is the claimed employee.",
+    "Description": "Resolve the AUTH-003 decision and either require authenticated Requester identity or document and enforce an explicitly anonymous email-entry policy.",
+    "File and line number": "SPEC.md: 84, 143; app/main.py: 90-107; app/intake.py: 28-39"
+  },
+  {
+    "Name": "Ticket lifecycle state",
+    "Why": "Agents need a controlled way to know whether a ticket is new, active, resolved, or closed.",
+    "Description": "Define status values and permitted transitions before adding lifecycle fields and operations.",
+    "File and line number": "SPEC.md: 54-54, 144; schema/sqlite.sql: 39-47"
+  },
+  {
+    "Name": "Ticket assignment model",
+    "Why": "Without assignment or ownership, work can be duplicated or left unattended.",
+    "Description": "Define whether tickets may be unassigned, assigned to one Agent, or assigned to multiple Agents, and implement enforcement.",
+    "File and line number": "SPEC.md: 64-68, 144; schema/sqlite.sql: 39-47"
+  },
+  {
+    "Name": "Ticket priority and severity",
+    "Why": "IT staff require standardized urgency and impact to triage requests consistently.",
+    "Description": "Add defined priority and severity vocabularies, validation, defaults, and update authorization.",
+    "File and line number": "SPEC.md: 144; suggested implementation: schema/sqlite.sql ticket table"
+  },
+  {
+    "Name": "SLA and due-time tracking",
+    "Why": "Missing SLA fields prevent monitoring of response and resolution obligations.",
+    "Description": "Define and store SLA targets, deadlines, pause rules, and breach state once the lifecycle policy is resolved.",
+    "File and line number": "SPEC.md: 37, 144, 150; schema/sqlite.sql: 39-47"
+  },
+  {
+    "Name": "Email reply threading policy",
+    "Why": "Every email reply currently creates a separate ticket, which may duplicate requests and lose conversation context.",
+    "Description": "Resolve INTAKE-005 and deduplicate or append replies based on Message-ID, In-Reply-To, and References according to the chosen policy.",
+    "File and line number": "SPEC.md: 92-93, 145; app/email_intake.py: 4-7, 48-54"
+  },
+  {
+    "Name": "Duplicate email delivery prevention",
+    "Why": "Repeated delivery of the same Message-ID can create duplicate tickets.",
+    "Description": "Define duplicate semantics and add a unique delivery or message identifier constraint with an idempotent ingestion path.",
+    "File and line number": "SPEC.md: 146; schema/postgres.sql: 92-104; app/email_intake.py: 31-57"
+  },
+  {
+    "Name": "Email size and MIME safety limits",
+    "Why": "Unbounded email bodies or attachment metadata can cause memory exhaustion and denial of service.",
+    "Description": "Limit raw MIME size, parsed body size, header count, nesting depth, encoding expansion, and attachment counts.",
+    "File and line number": "SPEC.md: 146, 151; app/main.py: 123-135; app/email_intake.py: 21-57"
+  },
+  {
+    "Name": "Email malformed-content policy",
+    "Why": "The implementation currently chooses rejection, while the specification leaves malformed-email behavior unresolved.",
+    "Description": "Define whether malformed email is rejected, bounced, quarantined, logged, or converted to a review-ticket state, and implement consistently.",
+    "File and line number": "SPEC.md: 110-110, 146; app/email_intake.py: 31-40"
+  },
+  {
+    "Name": "Spam and sender abuse protection",
+    "Why": "An unauthenticated but token-valid relay could be used to flood the system with unsolicited tickets.",
+    "Description": "Add relay allowlists, rate limits, spam classification, sender throttling, and abuse alerts.",
+    "File and line number": "SPEC.md: 146; app/main.py: 123-135"
+  },
+  {
+    "Name": "API authentication scoped to machine identities",
+    "Why": "A single shared key does not identify callers or enforce least-privilege authorization.",
+    "Description": "Resolve the API authentication mechanism and support separate service identities, scoped create permissions, key rotation, and revocation.",
+    "File and line number": "SPEC.md: 115-116, 147; app/main.py: 109-120; app/config.py: 33-34"
+  },
+  {
+    "Name": "API key rotation and secret storage",
+    "Why": "Hard-coded or environment-only shared secrets are difficult to rotate and revoke safely.",
+    "Description": "Implement secret-manager integration, multiple active key versions, expiry, rotation, and audit metadata.",
+    "File and line number": "app/config.py: 33-38; app/main.py: 32-33, 113-114"
+  },
+  {
+    "Name": "API rate limiting",
+    "Why": "Without limits, clients can flood ticket creation or brute-force credentials.",
+    "Description": "Add per-key and per-source request throttling, 429 responses, and retry metadata.",
+    "File and line number": "app/main.py: 109-120"
+  },
+  {
+    "Name": "API payload size and field constraints",
+    "Why": "Large or unexpected fields can exhaust storage and produce inconsistent ticket data.",
+    "Description": "Define maximum lengths for requester_email, subject, and description and reject oversize or unknown fields according to a versioned contract.",
+    "File and line number": "app/main.py: 26-29; app/intake.py: 22-39"
+  },
+  {
+    "Name": "Update, read, and delete API authorization",
+    "Why": "Ticket operations beyond creation are unresolved and should not be silently exposed with unaudited authorization.",
+    "Description": "Define the permitted API operations and enforce machine identities, scopes, and resource ownership before exposing them.",
+    "File and line number": "SPEC.md: 116-116, 147"
+  },
+  {
+    "Name": "Requester identity normalization stronger than @ check",
+    "Why": "The current validation accepts malformed values containing additional separators or invalid domain forms.",
+    "Description": "Implement standards-based email syntax validation and clearly distinguish display names, addresses, and normalized storage values.",
+    "File and line number": "app/intake.py: 28-39; app/email_intake.py: 38-40"
+  },
+  {
+    "Name": "Cross-channel duplicate requester race handling",
+    "Why": "Concurrent inserts for the same requester can rely on database behavior and are not tested for race conditions.",
+    "Description": "Use atomic case-insensitive get-or-create logic or a transaction-safe unique constraint and verify behavior on both SQLite and PostgreSQL.",
+    "File and line number": "app/intake.py: 42-45; schema/sqlite.sql: 20-24; schema/postgres.sql: 46-47"
+  },
+  {
+    "Name": "Agent account disablement",
+    "Why": "An Agent record may remain valid after the employee is disabled by the IdP or removed from the organization.",
+    "Description": "Implement account-active validation and revocation/deactivation so existing sessions cannot continue indefinitely.",
+    "File and line number": "SPEC.md: 100-103, 148; app/main.py: 78-84, 175-178"
+  },
+  {
+    "Name": "Agent role and permission model",
+    "Why": "The binary Agent/Requester model does not cover administration or restricted responsibilities.",
+    "Description": "If roles are introduced, define Administrators, team leads, auditors, and service desk managers with least-privilege permissions.",
+    "File and line number": "SPEC.md: 149; app/main.py: 186-197"
+  },
+  {
+    "Name": "Ticket audit trail",
+    "Why": "There is no record of who created, changed, viewed, or resolved a ticket.",
+    "Description": "Add append-only audit events for identity, action, affected fields, channel, source IP, and timestamp, with appropriate retention.",
+    "File and line number": "SPEC.md: 54-68, 144-152; schema/postgres.sql: 68-104"
+  },
+  {
+    "Name": "Notification policy",
+    "Why": "Requesters and Agents receive no confirmations or updates for ticket events.",
+    "Description": "Define whether notifications exist and implement approved created, assigned, replied, resolved, and reopened events.",
+    "File and line number": "SPEC.md: 150; it_ticketing_app/ticketing/README.md: 52"
+  },
+  {
+    "Name": "Attachment support and limits",
+    "Why": "The system has no safe mechanism for storing files or limiting their size and types.",
+    "Description": "Define allowed attachment types, size limits, malware scanning, storage location, retention, and access controls.",
+    "File and line number": "SPEC.md: 151; app/email_intake.py: 21-57"
+  },
+  {
+    "Name": "Data retention and deletion policy",
+    "Why": "Ticket, requester, agent, and email provenance data have no defined lifecycle or deletion behavior.",
+    "Description": "Define retention periods, deletion/anonymization rules, legal hold behavior, and secure purge procedures.",
+    "File and line number": "SPEC.md: 152; it_ticketing_app/ticketing/README.md: 52"
+  },
+  {
+    "Name": "Private and sensitive data redaction",
+    "Why": "Error logs or future audit events could expose requester emails and ticket content.",
+    "Description": "Define logging fields and add redaction or structured logging for emails, tokens, MIME bodies, and provider claims.",
+    "File and line number": "app/main.py: 115-135, 151-170; app/oidc.py: 88-103"
+  },
+  {
+    "Name": "HTTPS and secure deployment configuration",
+    "Why": "The prototype defaults to local HTTP and does not itself enforce production transport security.",
+    "Description": "Require HTTPS in production, enable secure cookies, configure trusted proxy headers safely, and reject insecure public deployment.",
+    "File and line number": "app/config.py: 16-18; app/main.py: 66-68"
+  },
+  {
+    "Name": "Session fixation and callback replay protection",
+    "Why": "State and nonce are random, but production assurance also needs stronger callback/session lifecycle controls.",
+    "Description": "Bind pending OIDC state to provider and browser session, consume it exactly once, and expire pending flows quickly.",
+    "File and line number": "app/main.py: 147-163"
+  },
+  {
+    "Name": "CSRF protection for state-changing routes",
+    "Why": "Portal and Agent actions may be vulnerable to cross-site form submission beyond the OIDC state check.",
+    "Description": "Add CSRF tokens or an equivalent origin/protected-session control for all cookie-authenticated state-changing endpoints.",
+    "File and line number": "app/main.py: 97-107, 175-178"
+  },
+  {
+    "Name": "PostgreSQL and SQLite parity testing",
+    "Why": "The target schema differs in types and duplicate handling, so the prototype may work locally but fail in production PostgreSQL.",
+    "Description": "Add integration tests for both schemas, including foreign keys, unique constraints, indexes, and dialect-specific upsert behavior.",
+    "File and line number": "app/db.py: 1-23; it_ticketing_app/ticketing/README.md: 54-57; tests/test_spec.py: 1-146"
+  },
+  {
+    "Name": "Database migration mechanism",
+    "Why": "Schema changes are currently recreated through a schema script rather than managed as ordered migrations.",
+    "Description": "Introduce versioned migrations, rollback strategy, schema baseline validation, and startup migration checks.",
+    "File and line number": "app/db.py: 15-21; schema/sqlite.sql: 1-62"
+  }
+]
