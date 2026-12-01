@@ -1,0 +1,346 @@
+[
+  {
+    "Name": "Microsoft tenant restriction",
+    "Entity": "Agent",
+    "Why": "Agent access must be limited to the organization's approved Microsoft tenant; otherwise users from unintended tenants could gain access.",
+    "Description": "When Microsoft OIDC claims are verified, require the tid claim to match the configured organization tenant and deny mismatches.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/oidc.py:101-103; it_ticketing_app/ticketing/app/main.py:36-57; SPEC.md:148"
+  },
+  {
+    "Name": "Microsoft account active status",
+    "Entity": "Agent",
+    "Why": "A disabled or removed Microsoft account must not remain authorized merely because it created a session before account deactivation.",
+    "Description": "Validate account-active status during sign-in and revoke or deactivate the Agent identity when the IdP reports that the account is disabled.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:100-103,148; it_ticketing_app/ticketing/app/main.py:78-84,175-178"
+  },
+  {
+    "Name": "Requester identity authentication",
+    "Entity": "Requester",
+    "Why": "The open portal permits a submitter to claim another person's email address, so Ticket ownership cannot be reliably established.",
+    "Description": "Choose and enforce the AUTH-003 Requester authentication policy, or explicitly reject claims of authenticated identity when identity is not verified.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:84,143; it_ticketing_app/ticketing/app/main.py:90-107"
+  },
+  {
+    "Name": "Ticket status vocabulary",
+    "Entity": "Ticket",
+    "Why": "Agents need consistent states to distinguish new, in-progress, resolved, and closed work.",
+    "Description": "Define a closed status vocabulary and store the current status for every Ticket.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:54,144; it_ticketing_app/ticketing/schema/sqlite.sql:39-47"
+  },
+  {
+    "Name": "Ticket status transitions",
+    "Entity": "Ticket",
+    "Why": "Uncontrolled status changes can leave Tickets in invalid states or bypass resolution requirements.",
+    "Description": "Specify the permitted status transitions and reject changes that are not allowed by the Ticket lifecycle policy.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:144; it_ticketing_app/ticketing/schema/sqlite.sql:39-47"
+  },
+  {
+    "Name": "Ticket assignment cardinality",
+    "Entity": "Ticket",
+    "Why": "Ownership is necessary to prevent duplicate work and ensure accountability.",
+    "Description": "Decide whether each Ticket may be unassigned, assigned to one Agent, or assigned to multiple Agents and enforce that cardinality.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:64-68,144"
+  },
+  {
+    "Name": "Ticket priority",
+    "Entity": "Ticket",
+    "Why": "A standardized priority enables consistent triage and service prioritization.",
+    "Description": "Define allowed priority values, a default value, and rules for who may change priority.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:144"
+  },
+  {
+    "Name": "Ticket severity",
+    "Entity": "Ticket",
+    "Why": "Severity records impact separately from priority and supports incident triage.",
+    "Description": "Define allowed severity values and require or default them according to the resolved Ticket design.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:144"
+  },
+  {
+    "Name": "Ticket reopening policy",
+    "Entity": "Ticket",
+    "Why": "A closed Ticket must not be changed ambiguously after resolution.",
+    "Description": "Define whether a resolved or closed Ticket can be reopened, who may reopen it, and the resulting status transition.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:144"
+  },
+  {
+    "Name": "Ticket cancellation policy",
+    "Entity": "Ticket",
+    "Why": "Cancellation semantics affect whether work, notifications, and reporting are accurate.",
+    "Description": "Define cancellation eligibility, permitted actors, and whether cancellation is reversible.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:144"
+  },
+  {
+    "Name": "Ticket required fields",
+    "Entity": "Ticket",
+    "Why": "Optional subject and description fields may allow incomplete Tickets that cannot be triaged.",
+    "Description": "Resolve the Ticket field set and require the selected subject and description fields on all supported intake channels.",
+    "Category": "Data",
+    "File and Line number": "it_ticketing_app/ticketing/app/intake.py:22-39; SPEC.md:54,144"
+  },
+  {
+    "Name": "Ticket subject length limit",
+    "Entity": "Ticket",
+    "Why": "Unbounded subject values can create inconsistent data and storage or UI problems.",
+    "Description": "Define and enforce a maximum subject length for web, API, and email intake.",
+    "Category": "Data",
+    "File and Line number": "it_ticketing_app/ticketing/app/intake.py:22-39; it_ticketing_app/ticketing/schema/sqlite.sql:39-47"
+  },
+  {
+    "Name": "Ticket description length limit",
+    "Entity": "Ticket",
+    "Why": "Unbounded descriptions can cause excessive storage use and denial-of-service risks.",
+    "Description": "Define and enforce a maximum description length across all Ticket intake channels.",
+    "Category": "Data",
+    "File and Line number": "it_ticketing_app/ticketing/app/intake.py:22-39; it_ticketing_app/ticketing/app/email_intake.py:21-28"
+  },
+  {
+    "Name": "Requester email syntax validation",
+    "Entity": "Requester",
+    "Why": "The current basic '@' check accepts malformed addresses and may create non-routable Requester identities.",
+    "Description": "Use standards-aware email validation and reject malformed local parts, domains, whitespace, and control characters.",
+    "Category": "Data",
+    "File and Line number": "it_ticketing_app/ticketing/app/intake.py:28-39; it_ticketing_app/ticketing/app/email_intake.py:38-40"
+  },
+  {
+    "Name": "Requester email case uniqueness",
+    "Entity": "Requester",
+    "Why": "Email addresses must identify one Requester consistently across casing and channels.",
+    "Description": "Enforce one case-insensitive unique Requester record for each normalized email address in SQLite and PostgreSQL.",
+    "Category": "Data",
+    "File and Line number": "it_ticketing_app/ticketing/app/intake.py:42-45; it_ticketing_app/ticketing/schema/sqlite.sql:20-25"
+  },
+  {
+    "Name": "Duplicate email delivery prevention",
+    "Entity": "Inbound Email",
+    "Why": "Repeated delivery of the same MIME message can create duplicate Tickets.",
+    "Description": "Define duplicate-delivery semantics and enforce idempotency using Message-ID or a delivery identifier.",
+    "Category": "Process",
+    "File and Line number": "SPEC.md:146; it_ticketing_app/ticketing/schema/postgres.sql:92-104"
+  },
+  {
+    "Name": "Email reply threading policy",
+    "Entity": "Inbound Email",
+    "Why": "Replies currently create new Tickets, so Requester conversations may be split and duplicate work may occur.",
+    "Description": "Resolve INTAKE-005 and use In-Reply-To and References to append replies or create a new Ticket according to the chosen policy.",
+    "Category": "Process",
+    "File and Line number": "SPEC.md:92-93,145; it_ticketing_app/ticketing/app/email_intake.py:4-7,48-54"
+  },
+  {
+    "Name": "Malformed email rejection policy",
+    "Entity": "Inbound Email",
+    "Why": "Malformed email behavior is unresolved and must be predictable across the ingestion integration.",
+    "Description": "Define whether invalid MIME is rejected, bounced, quarantined, logged, or converted into a review Ticket.",
+    "Category": "Process",
+    "File and Line number": "SPEC.md:110,146; it_ticketing_app/ticketing/app/email_intake.py:31-57"
+  },
+  {
+    "Name": "Inbound email size limit",
+    "Entity": "Inbound Email",
+    "Why": "An unlimited request body can exhaust memory and storage and enable denial of service.",
+    "Description": "Enforce a maximum raw MIME, decoded body, and header size before parsing or creating a Ticket.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:123-135; SPEC.md:146"
+  },
+  {
+    "Name": "Inbound email attachment policy",
+    "Entity": "Attachment",
+    "Why": "Attachments can contain malware and consume excessive storage, but the system currently provides no attachment controls.",
+    "Description": "Define allowed attachment types and size limits, scan content, and restrict attachment access and retention.",
+    "Category": "Technical",
+    "File and Line number": "SPEC.md:151; it_ticketing_app/ticketing/app/email_intake.py:21-28"
+  },
+  {
+    "Name": "Email spam protection",
+    "Entity": "Inbound Email",
+    "Why": "A valid relay token could allow an attacker or misconfigured provider to create large numbers of Tickets.",
+    "Description": "Add sender throttling, provider allowlisting, spam classification, and abuse alerts for inbound email.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:123-135; SPEC.md:146"
+  },
+  {
+    "Name": "API machine identity",
+    "Entity": "API Client",
+    "Why": "A single shared key cannot distinguish which system submitted a Ticket or support least-privilege authorization.",
+    "Description": "Replace or supplement the shared API key with identifiable machine identities and scoped Ticket-creation authorization.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:115-116,147; it_ticketing_app/ticketing/app/main.py:109-120"
+  },
+  {
+    "Name": "API key rotation",
+    "Entity": "API Client",
+    "Why": "A static secret cannot be safely rotated or revoked without coordinated application downtime.",
+    "Description": "Support multiple active key versions, expiry, scheduled rotation, revocation, and secret-manager storage.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/config.py:33-34; it_ticketing_app/ticketing/app/main.py:32-33,113-114"
+  },
+  {
+    "Name": "API request rate limiting",
+    "Entity": "API Client",
+    "Why": "Unthrottled Ticket creation can flood the database and degrade service availability.",
+    "Description": "Apply per-client and per-source request limits and return retry guidance when limits are exceeded.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:109-120"
+  },
+  {
+    "Name": "API payload size limit",
+    "Entity": "API Ticket",
+    "Why": "Oversized JSON fields can consume memory and create inconsistent records.",
+    "Description": "Set maximum request and field sizes and reject payloads that exceed the Ticket Creation API contract.",
+    "Category": "Data",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:26-29; it_ticketing_app/ticketing/app/intake.py:22-39"
+  },
+  {
+    "Name": "API unknown field policy",
+    "Entity": "API Ticket",
+    "Why": "Unexpected fields may be ignored or interpreted differently as the API evolves.",
+    "Description": "Define and enforce whether unknown JSON fields are rejected, retained, or ignored under a versioned API contract.",
+    "Category": "Technical",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:26-29"
+  },
+  {
+    "Name": "API read operation authorization",
+    "Entity": "API Client",
+    "Why": "Ticket-reading operations must not be introduced with broader access than Ticket creation.",
+    "Description": "Before exposing read endpoints, define machine scopes and enforce authorization for every Ticket resource.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:116-116,147"
+  },
+  {
+    "Name": "Agent account disablement",
+    "Entity": "Agent",
+    "Why": "An existing session can remain usable after an employee is disabled or removed from the organization.",
+    "Description": "Revalidate Agent account-active status and revoke the Agent session when the IdP account is disabled or removed.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:100-103,148; it_ticketing_app/ticketing/app/main.py:78-84,175-178"
+  },
+  {
+    "Name": "Agent role authorization",
+    "Entity": "Agent",
+    "Why": "Additional responsibilities require permissions more precise than a single Agent identity.",
+    "Description": "If roles are approved, define Administrator, team lead, auditor, and service desk permissions and enforce them on Agent routes.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:149; it_ticketing_app/ticketing/app/main.py:186-197"
+  },
+  {
+    "Name": "Agent session inactivity timeout",
+    "Entity": "Agent Session",
+    "Why": "A stolen or abandoned browser session can remain usable for the fixed session lifetime.",
+    "Description": "Add inactivity timeout enforcement in addition to the absolute session age and invalidate sessions after inactivity.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/config.py:17-18; it_ticketing_app/ticketing/app/main.py:67-68"
+  },
+  {
+    "Name": "OIDC pending callback expiry",
+    "Entity": "OIDC Login",
+    "Why": "A pending authorization flow may remain usable longer than intended if the session is retained.",
+    "Description": "Set a short expiry for state and nonce values and consume the pending login exactly once after callback processing.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:147-163"
+  },
+  {
+    "Name": "OIDC callback session binding",
+    "Entity": "OIDC Login",
+    "Why": "An authorization response could be relayed to a different browser session if state is not bound to the initiating session.",
+    "Description": "Bind pending OIDC state to a browser-session identifier and reject callbacks that do not match the initiating session.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:147-163"
+  },
+  {
+    "Name": "State-changing route CSRF protection",
+    "Entity": "Ticket and Session",
+    "Why": "Cookie-authenticated session actions and the open Ticket form may accept cross-site submissions unless protected.",
+    "Description": "Add CSRF token or origin-validation protection to every browser state-changing endpoint.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:97-107,175-178"
+  },
+  {
+    "Name": "Ticket audit trail",
+    "Entity": "Ticket",
+    "Why": "There is no durable record of Ticket creation or subsequent changes by a specific identity.",
+    "Description": "Create append-only audit events recording actor, action, changed fields, intake channel, source, and timestamp.",
+    "Category": "Process",
+    "File and Line number": "SPEC.md:54-68,144-152"
+  },
+  {
+    "Name": "Notification policy",
+    "Entity": "Notification",
+    "Why": "Requesters and Agents receive no defined updates for Ticket-created, assigned, replied, or resolved events.",
+    "Description": "Resolve notification requirements and implement approved channels and events without inventing behavior outside the specification.",
+    "Category": "Business",
+    "File and Line number": "SPEC.md:150; it_ticketing_app/ticketing/README.md:52"
+  },
+  {
+    "Name": "Data retention period",
+    "Entity": "Ticket",
+    "Why": "Tickets, Requesters, Agents, and email provenance have no defined lifecycle or purge period.",
+    "Description": "Define retention periods and implement secure deletion or anonymization for each Ticketing data category.",
+    "Category": "Process",
+    "File and Line number": "SPEC.md:152; it_ticketing_app/ticketing/README.md:52"
+  },
+  {
+    "Name": "Ticket deletion authorization",
+    "Entity": "Ticket",
+    "Why": "If deletion becomes available, it could destroy audit evidence or affect unrelated Requester data.",
+    "Description": "Require an explicit deletion policy and restrict destructive operations to authorized roles with audit records.",
+    "Category": "Security",
+    "File and Line number": "SPEC.md:116-116,152"
+  },
+  {
+    "Name": "Sensitive data redaction",
+    "Entity": "Log",
+    "Why": "Emails, API keys, inbound tokens, MIME content, and OIDC claims could leak through application logs or errors.",
+    "Description": "Define logging fields and redact secrets and sensitive Ticket, Requester, and identity data from logs and error responses.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:115-170; it_ticketing_app/ticketing/app/oidc.py:88-103"
+  },
+  {
+    "Name": "HTTPS deployment enforcement",
+    "Entity": "Application",
+    "Why": "Session cookies and API secrets can be intercepted if the application is deployed over plaintext HTTP.",
+    "Description": "Require HTTPS in production, enable secure cookies, and validate proxy and redirect configuration.",
+    "Category": "Security",
+    "File and Line number": "it_ticketing_app/ticketing/app/config.py:16-18; it_ticketing_app/ticketing/app/main.py:66-68"
+  },
+  {
+    "Name": "Database migration versioning",
+    "Entity": "Database",
+    "Why": "Unmanaged schema scripts can leave databases inconsistent when fields or constraints change.",
+    "Description": "Introduce ordered migrations, rollback procedures, schema-version checks, and startup migration validation.",
+    "Category": "Technical",
+    "File and Line number": "it_ticketing_app/ticketing/app/db.py:15-21; it_ticketing_app/ticketing/schema/sqlite.sql:1-62"
+  },
+  {
+    "Name": "PostgreSQL and SQLite constraint parity",
+    "Entity": "Database",
+    "Why": "Behavior may differ between the development SQLite schema and the proposed PostgreSQL schema.",
+    "Description": "Test both schemas for foreign keys, uniqueness, case-insensitive Requester identity, and upsert semantics.",
+    "Category": "Technical",
+    "File and Line number": "it_ticketing_app/ticketing/README.md:54-57; it_ticketing_app/ticketing/schema/postgres.sql:39-47"
+  },
+  {
+    "Name": "Ticket database transaction atomicity",
+    "Entity": "Ticket",
+    "Why": "A Ticket and its inbound-email provenance must be committed or rolled back together.",
+    "Description": "Ensure Ticket creation and channel-specific provenance insertion occur in one atomic transaction across every intake path.",
+    "Category": "Technical",
+    "File and Line number": "it_ticketing_app/ticketing/app/email_intake.py:48-55; it_ticketing_app/ticketing/app/intake.py:48-57"
+  },
+  {
+    "Name": "API concurrency idempotency",
+    "Entity": "API Ticket",
+    "Why": "A timed-out or repeated API request can create duplicate Tickets because no operation identifier is defined.",
+    "Description": "Support an idempotency key or another explicitly defined duplicate-request policy for Ticket creation.",
+    "Category": "Technical",
+    "File and Line number": "it_ticketing_app/ticketing/app/main.py:109-120"
+  }
+]
